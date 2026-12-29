@@ -4,7 +4,7 @@ V3 keeps the September–December 2026 mission and starts automatic calendar qua
 
 ## Local review
 
-Run `npm run build` then `node scripts/preview.mjs` to generate `Reclaim-V3.html`. Open it directly in a browser. It always uses synthetic data, starts on August 14, 2027 and has a date picker. Changing the date reloads the demo and clears temporary edits.
+Run `npm run build` then `node scripts/preview.mjs` to generate `Reclaim-V3.html`. Open it directly in a browser. It always uses synthetic data, starts on August 14, 2027 and uses the calendar for date selection. Reloading clears temporary edits.
 
 ## Storage compatibility
 
@@ -97,8 +97,7 @@ Full schema with constraints, indexes, and RLS policies: [`supabase/schema.sql`]
 
 ## Status & streak rules (implemented in `src/lib/status.ts` and `src/lib/streaks.ts`)
 
-- **Discipline is RED only** when the user reports intentional pornography viewing *and*
-  masturbation that day. Urges are never tracked and never cause RED.
+- **Discipline** tracks whether you kept your personal commitment.
 - **Overall day is RED** if any of the four goals is RED that day — otherwise it's GREEN, BLUE
   (user-marked partial), or YELLOW (excused) based on what was recorded.
 - **Streaks**: GREEN, BLUE, and YELLOW all continue a streak; RED breaks it; a day with no record

@@ -6,7 +6,7 @@ import { DayRecord, ExcuseReason, GoalRecord, Status } from '../types'
 import { Segmented } from '../components/Segmented'
 import { Card } from '../components/Card'
 import { StatusDot } from '../components/StatusDot'
-import { disciplineStatusFromPornFree, fitnessAutoStatus, progressAutoStatus } from '../lib/status'
+import { disciplineAutoStatus, fitnessAutoStatus, progressAutoStatus } from '../lib/status'
 import { todayIso, missionDayNumber, isWithinMission } from '../lib/dates'
 import { STATUS_LABEL } from '../lib/statusUi'
 
@@ -26,7 +26,7 @@ interface GoalDraft {
   override: Override
   excuseReason: ExcuseReason
   // discipline
-  pornFree: boolean | null
+  commitmentMet: boolean | null
   // fitness
   workoutDone: boolean
   steps: string
@@ -42,7 +42,7 @@ function emptyDraft(): GoalDraft {
     answered: false,
     override: 'auto',
     excuseReason: 'other',
-    pornFree: null,
+    commitmentMet: null,
     workoutDone: false,
     steps: '',
     weight: '',
@@ -58,7 +58,7 @@ function draftFromRecord(g: GoalRecord | undefined): GoalDraft {
   d.answered = true
   d.override = g.status === 'yellow' ? 'yellow' : g.status === 'blue' ? 'blue' : 'auto'
   d.excuseReason = g.excuseReason ?? 'other'
-  d.pornFree = g.disciplinePornFree ?? null
+  d.commitmentMet = g.disciplineMet ?? null
   if (g.fitness) {
     d.workoutDone = g.fitness.workoutDone
     d.steps = g.fitness.steps?.toString() ?? ''
@@ -113,7 +113,7 @@ export function Today({ userId }: { userId: string | null }) {
     return auto ?? 'red'
   }
 
-  const disciplineAuto = discipline.pornFree === null ? null : disciplineStatusFromPornFree(discipline.pornFree)
+  const disciplineAuto = discipline.commitmentMet === null ? null : disciplineAutoStatus(discipline.commitmentMet)
   const fitnessAuto = fitnessAutoStatus(fitness.workoutDone)
   const pmAuto = progressAutoStatus(pm.progress)
   const pythonAuto = progressAutoStatus(python.progress)
@@ -132,12 +132,12 @@ export function Today({ userId }: { userId: string | null }) {
     setSaving(true)
     const goals: DayRecord['goals'] = {}
 
-    if (discipline.pornFree !== null || discipline.override !== 'auto') {
+    if (discipline.commitmentMet !== null || discipline.override !== 'auto') {
       goals.discipline = {
         goal: 'discipline',
         status: disciplineStatus,
         excuseReason: discipline.override === 'yellow' ? discipline.excuseReason : null,
-        disciplinePornFree: discipline.pornFree
+        disciplineMet: discipline.commitmentMet
       }
     }
     if (fitness.answered || fitness.steps || fitness.weight || fitness.override !== 'auto') {
@@ -207,14 +207,14 @@ export function Today({ userId }: { userId: string | null }) {
           <SectionHeader title="Discipline" status={disciplineAuto || discipline.override !== 'auto' ? disciplineStatus : 'not_recorded'} />
           <Segmented
             options={[
-              { value: 'yes', label: 'Porn-free' },
-              { value: 'no', label: 'Not porn-free' }
+              { value: 'yes', label: 'Kept my commitment' },
+              { value: 'no', label: 'Missed today' }
             ]}
-            value={discipline.pornFree === null ? '' : discipline.pornFree ? 'yes' : 'no'}
-            onChange={(v) => setDiscipline((d) => ({ ...d, pornFree: v === 'yes' }))}
+            value={discipline.commitmentMet === null ? '' : discipline.commitmentMet ? 'yes' : 'no'}
+            onChange={(v) => setDiscipline((d) => ({ ...d, commitmentMet: v === 'yes' }))}
           />
           <p className="text-xs text-muted dark:text-muted-dark mt-2">
-            Urges alone don't count against you — only intentional viewing + masturbation.
+            Did you follow the commitment you set for yourself?
           </p>
           <ExcuseControls draft={discipline} setDraft={setDiscipline} />
         </Card>

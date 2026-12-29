@@ -31,6 +31,11 @@ import { computeOverallStatus } from './status'
 /* In-memory demo state                                                       */
 /* -------------------------------------------------------------------------- */
 
+// Keep the deployed column name for private accounts only.
+const disciplineColumn = import.meta.env.VITE_DEMO_MODE === 'true'
+  ? 'discipline_met'
+  : 'discipline_porn_free'
+
 let demoStore: Map<string, DayRecord> | null = null
 
 function getDemoStore(): Map<string, DayRecord> {
@@ -117,7 +122,7 @@ async function fetchQuarter(userId: string, missionId: string, range: Period) {
   } = await supabase
     .from('goal_records')
     .select(
-      'id, day_id, user_id, goal, status, discipline_porn_free',
+      `id, day_id, user_id, goal, status, discipline_met:${disciplineColumn}`,
     )
     .in('day_id', dayIds)
     .eq('user_id', userId)
@@ -201,7 +206,7 @@ async function fetchQuarter(userId: string, missionId: string, range: Period) {
       status: row.status as Status,
       excuseReason:
         (excuseByGoalId.get(row.id)?.reason as ExcuseReason) ?? null,
-      disciplinePornFree: row.discipline_porn_free ?? null,
+      disciplineMet: row.discipline_met ?? null,
     }
 
     /* ---------------------------- Fitness ---------------------------- */
@@ -355,8 +360,8 @@ export async function saveDayRecord(
           user_id: userId,
           goal: goalKey,
           status: goal.status,
-          discipline_porn_free:
-            goal.disciplinePornFree ?? null,
+          [disciplineColumn]:
+            goal.disciplineMet ?? null,
         },
         {
           onConflict: 'day_id,goal',

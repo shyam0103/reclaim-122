@@ -33,7 +33,7 @@ export function Settings() {
           RECLAIM 122 · {active.start} to {active.end}
         </p>
         <p className="text-xs text-muted dark:text-muted-dark mt-1">
-          Quarterly missions begin in January 2027 and switch automatically at local midnight.
+          Three-month missions begin in January 2027 and switch automatically at local midnight.
         </p>
       </Card>
 

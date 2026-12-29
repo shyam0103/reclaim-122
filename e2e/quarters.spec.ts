@@ -2,15 +2,15 @@ import { test, expect } from '@playwright/test'
 
 test.use({timezoneId: 'Asia/Kolkata', viewport: { width: 390, height: 844 }})
 
-test('open application rolls into Q2 at local midnight', async ({page}) => {
+test('open application rolls into M2 at local midnight', async ({page}) => {
   await page.clock.install({time: new Date('2027-03-31T23:59:30+05:30')})
   await page.goto('/')
   await expect(page.getByText('Day 90 of 90')).toBeVisible()
   await page.clock.fastForward(31000)
   await expect(page.getByText('Day 1 of 91')).toBeVisible()
-  await expect(page.getByText('Q1 · 2027 complete')).toBeVisible()
+  await expect(page.getByText('M1 · 2027 complete')).toBeVisible()
   await page.getByRole('button',{name:'Dismiss'}).click()
-  await expect(page.getByRole('button',{name:/Q3/})).toBeDisabled()
+  await expect(page.getByRole('button',{name:/M3/})).toBeDisabled()
 })
 
 test('yearly totals and historical edits stay in the selected period', async ({page}) => {
@@ -18,7 +18,7 @@ test('yearly totals and historical edits stay in the selected period', async ({p
   await page.goto('/#/analytics')
   await page.getByText('View yearly analytics').click()
   await expect(page.getByText('Completed / 366')).toBeVisible()
-  await expect(page.getByText('2028 · Quarterly consistency')).toBeVisible()
+  await expect(page.getByText('2028 · Consistency by mission')).toBeVisible()
   await page.getByRole('link',{name:'Calendar', exact:true}).click()
   await page.getByLabel('Year',{exact:true}).selectOption('2026')
   await page.getByRole('button',{name:'2026-12-31'}).click()

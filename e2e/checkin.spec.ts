@@ -10,7 +10,7 @@ test('home shows mission identity and today check-in saves a goal status', async
   await page.getByRole('link', { name: /check in|continue today/i }).click()
   await expect(page).toHaveURL(/\/today/)
 
-  await page.getByRole('button', { name: 'Porn-free', exact: true }).click()
+  await page.getByRole('button', { name: 'Kept my commitment', exact: true }).click()
   await page.getByRole('button', { name: 'Workout done' }).click()
   await page.getByRole('button', { name: 'Done', exact: true }).first().click()
 

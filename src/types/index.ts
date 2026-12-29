@@ -36,7 +36,7 @@ export interface GoalRecord {
   fitness?: FitnessData
   pm?: PmData
   python?: PythonData
-  disciplinePornFree?: boolean | null
+  disciplineMet?: boolean | null
 }
 
 export interface DayRecord {

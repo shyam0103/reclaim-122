@@ -36,9 +36,9 @@ export function period(year: number, quarter = 0) {
     label: new Date(year, first + i - 1, 1).toLocaleString('en', {month:'long', year:'numeric'})
   }))
   const total = (+toDate(end) - +toDate(start)) / 86400000 + 1
-  const label = original ? 'Original mission' : quarter ? 'Q' + quarter : 'Year'
+  const label = original ? 'Original mission' : quarter ? 'M' + quarter : 'Year'
   return {year, quarter, start, end, months, total, label,
-    name: original ? 'RECLAIM 122' : 'RECLAIM 122 ' + year + ' ' + label}
+    name: original ? 'RECLAIM 122' : 'RECLAIM 122 ' + year + ' Q' + quarter}
 }
 
 export type Period = ReturnType<typeof period>

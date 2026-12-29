@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeOverallStatus, disciplineStatusFromPornFree, streakEffect } from '../status'
+import { computeOverallStatus, disciplineAutoStatus, streakEffect } from '../status'
 import { GoalRecord } from '../../types'
 
 function goal(status: GoalRecord['status']): GoalRecord {
@@ -7,11 +7,11 @@ function goal(status: GoalRecord['status']): GoalRecord {
 }
 
 describe('discipline rule', () => {
-  it('porn-free = GREEN', () => {
-    expect(disciplineStatusFromPornFree(true)).toBe('green')
+  it('commitment kept = GREEN', () => {
+    expect(disciplineAutoStatus(true)).toBe('green')
   })
-  it('not porn-free = RED (urges never cause RED, only intentional action)', () => {
-    expect(disciplineStatusFromPornFree(false)).toBe('red')
+  it('commitment missed = RED', () => {
+    expect(disciplineAutoStatus(false)).toBe('red')
   })
 })
 

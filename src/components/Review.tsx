@@ -23,7 +23,7 @@ export function YearReview({records}: {records: Records}) {
   const {range, today, yearly, select, toggle} = useScope()
   if (!yearly) return null
   return <section className={panel}>
-    <h2 className="font-semibold">{range.year} · Quarterly consistency</h2>
+    <h2 className="font-semibold">{range.year} · Consistency by mission</h2>
     <p className="text-xs text-muted dark:text-muted-dark mt-1">Completed days out of days elapsed</p>
     {missions(range.year).map(p => {
       const {streak, elapsed} = summary(records,p,today)

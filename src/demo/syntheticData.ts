@@ -14,7 +14,7 @@ function seededRandom(seed: number) {
 
 function goalRecord(goal: GoalKey, status: Status): GoalRecord {
   const rec: GoalRecord = { goal, status, excuseReason: status === 'yellow' ? 'work' : null }
-  if (goal === 'discipline') rec.disciplinePornFree = status !== 'red'
+  if (goal === 'discipline') rec.disciplineMet = status !== 'red'
   if (goal === 'fitness') rec.fitness = { workoutDone: status !== 'red', steps: 4000 + Math.floor(Math.random() * 6000), weight: null }
   if (goal === 'pm') rec.pm = { meaningfulProgress: status === 'red' ? 'not_done' : 'done', applicationCount: status === 'red' ? 0 : 1 }
   if (goal === 'python') rec.python = { meaningfulProgress: status === 'red' ? 'not_done' : 'done', learningMinutes: status === 'red' ? 0 : 30 + Math.floor(Math.random() * 60) }

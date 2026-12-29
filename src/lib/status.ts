@@ -1,13 +1,8 @@
 import { DayRecord, GOAL_ORDER, GoalRecord, Status } from '../types'
 
-/**
- * Discipline GREEN/RED rule (spec section 9 / 6.1):
- * RED only when the user intentionally viewed pornography AND masturbated that day.
- * Urges never cause RED. If pornFree is null/undefined (not answered), there's no
- * discipline record at all, which is handled at the goal-record level (not_recorded).
- */
-export function disciplineStatusFromPornFree(pornFree: boolean): 'green' | 'red' {
-  return pornFree ? 'green' : 'red'
+/** Only an explicit response sets the discipline status. */
+export function disciplineAutoStatus(commitmentMet: boolean): 'green' | 'red' {
+  return commitmentMet ? 'green' : 'red'
 }
 
 /** Any meaningful workout qualifies for GREEN. Steps/weight never required. */
