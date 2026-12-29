@@ -10,10 +10,11 @@ rest (excused day, no pressure), start (first step), partial (appreciate effort)
 return (welcome back after a gap). Keep each under 110 characters, plain English,
 no numbers, facts, names, guilt, medical advice, or links. Be kind in all styles.`
 
-export async function generate(key, request = fetch) {
+export async function generate(key, request = fetch, model = 'gemma-4-26b-a4b-it') {
   if (!key) throw Error('Set GEMMA_API_KEY locally for a project with billing disabled.')
-  const response = await request('https://generativelanguage.googleapis.com/v1beta/models/gemma-4-26b-a4b-it:generateContent', {
-    method:'POST', redirect:'error', signal:AbortSignal.timeout(60000),
+  if (!['gemma-4-26b-a4b-it','gemma-4-31b-it'].includes(model)) throw Error('Unsupported Gemma model')
+  const response = await request('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+    method:'POST', redirect:'error', signal:AbortSignal.timeout(180000),
     headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
   })
@@ -36,7 +37,7 @@ export async function generate(key, request = fetch) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const messages = await generate(process.env.GEMMA_API_KEY)
+    const messages = await generate(process.env.GEMMA_API_KEY, fetch, process.argv.includes('--31b') ? 'gemma-4-31b-it' : undefined)
     await writeFile('coach-candidate.json',JSON.stringify(messages,null,2)+'\n')
     console.log('Review coach-candidate.json before replacing src/lib/coachMessages.json.')
   } catch (error) {

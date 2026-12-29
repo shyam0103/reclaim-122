@@ -168,3 +168,5 @@ Home, current-day saves, analytics and mission recaps use local rules and a revi
 ### Optional free-tier Gemma refresh
 
 Use a Google AI Studio project with billing disabled. Put GEMMA_API_KEY in .env.coach.local (ignored by Git). Never prefix the key with VITE_. Run `node --env-file=.env.coach.local scripts/coach.mjs` on Node 22. The script makes one generic request with no tracking data or retries. Review coach-candidate.json before copying it to src/lib/coachMessages.json and rebuilding. The existing library remains in place if generation fails. The app never calls Google. Run `node --test scripts/check-coach.mjs` to verify this workflow with a mock.
+
+For a manual refresh using Gemma 4 31B, append `--31b` to the generator command. This selects a single model and does not enable automatic retries. The local timeout is three minutes. An unavailable model or invalid response leaves the app's messages unchanged.

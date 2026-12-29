@@ -20,3 +20,10 @@ test('one generic call, no retry on quota errors, valid output only', async () =
   await assert.rejects(generate('test',async () => Response.json({})))
   await assert.rejects(generate(''))
 })
+test('31B is opt-in and rejects unrelated models before calling the API', async () => {
+  const urls = []
+  const send = async url => {urls.push(url); return new Response(null,{status:503})}
+  await assert.rejects(generate('key',send,'gemma-4-31b-it'), /503/)
+  await assert.rejects(generate('key',send,'other'), /Unsupported/)
+  assert.deepEqual(urls,['https://generativelanguage.googleapis.com/v1beta/models/gemma-4-31b-it:generateContent'])
+})
