@@ -1,0 +1,26 @@
+{
+  "gentle": {
+    "reset": "A hard day can sit alongside all the work you’ve already done.",
+    "win": "Give yourself a moment to enjoy what went well.",
+    "rest": "Take the space you need. There’s nothing to make up.",
+    "start": "You can begin with whatever feels manageable.",
+    "partial": "The part you managed counts, too.",
+    "return": "It’s good to see you back. You can leave the gap as it is."
+  },
+  "balanced": {
+    "reset": "One setback doesn’t undo your progress. Make the next step smaller.",
+    "win": "Well done. What made it easier to follow through?",
+    "rest": "You made room for a break. Pick things up when you’re ready.",
+    "start": "Choose one small action you can finish today.",
+    "partial": "You made a start. Keep the next step within reach.",
+    "return": "Welcome back. Start here without trying to catch up."
+  },
+  "direct": {
+    "reset": "Identify what got in the way. Change one thing for your next attempt.",
+    "win": "Good work. Repeat the part that helped you follow through.",
+    "rest": "Respect the break. Skip the catch-up work.",
+    "start": "Pick one goal and set a time for it.",
+    "partial": "Keep the progress. Decide what comes next.",
+    "return": "Start again with one action. Leave the backlog behind."
+  }
+}

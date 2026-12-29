@@ -1,3 +1,4 @@
+import { Coach } from '../components/Coach'
 import { useEffect, useState } from 'react'
 import { DayRecord } from '../types'
 import { addDays, missionFor, missions, Period } from '../lib/dates'
@@ -72,6 +73,7 @@ function Previous({previous, userId, today, select}: {
     <h2 className="font-semibold">{previous.label} · {previous.year} complete</h2>
     <p className="text-sm mt-1">{stats.streak.completedCount}/{previous.total} days · Longest streak {stats.streak.longest} days</p>
     <Totals stats={stats} />
+    <Coach view="recap" data={{records,range:previous,today}} />
     <div className="flex justify-between mt-5 text-sm">
       <button className="text-status-blue" onClick={() => {dismiss(); select(previous)}}>Review mission</button>
       <button onClick={dismiss}>Dismiss</button>

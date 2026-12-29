@@ -1,3 +1,4 @@
+import { Coach } from '../components/Coach'
 import { Recap } from '../components/Review'
 import { MissionPicker } from '../components/MissionScope'
 import { useMission } from '../hooks/useMission'
@@ -57,6 +58,7 @@ export function Home({ userId }: { userId: string | null }) {
 
       <MissionPicker />
       <Recap userId={userId} />
+      <Coach view="daily" data={m} />
       <div className="mt-5">
         <SwipeableMonthCalendar key={m.range.name} months={m.months}
   statusByDate={statusByDate}

@@ -1,3 +1,4 @@
+import { Coach } from '../components/Coach'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useScope } from '../components/MissionScope'
@@ -299,6 +300,7 @@ export function Today({ userId }: { userId: string | null }) {
         {saving ? 'Saving…' : saved ? 'Saved ✓  Save again' : 'Save day'}
       </button>
       {saveError && <p role="alert" className="mt-3 text-sm">Save incomplete. Your entries are still here. Please retry.</p>}
+      {saved && date === today && <Coach view="saved" data={m} />}
       {saved && (
         <button onClick={() => navigate('/')} className="mt-3 w-full text-center text-sm text-status-blue font-medium">
           Back to home

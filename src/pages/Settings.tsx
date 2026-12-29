@@ -1,3 +1,4 @@
+import { CoachSettings } from '../components/Coach'
 import { useTheme } from '../hooks/useTheme'
 import { useAuth } from '../hooks/useAuth'
 import { Segmented } from '../components/Segmented'
@@ -13,6 +14,7 @@ export function Settings() {
   return (
     <div className="px-5 pt-6 pb-28 max-w-md mx-auto flex flex-col gap-4">
       <h1 className="text-xl font-semibold tracking-tight mb-2">Settings</h1>
+      <CoachSettings />
 
       <Card>
         <p className="text-sm font-medium mb-3">Appearance</p>

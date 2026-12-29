@@ -1,3 +1,4 @@
+import { Coach } from '../components/Coach'
 import { YearReview } from '../components/Review'
 import { MissionPicker } from '../components/MissionScope'
 import { useMission } from '../hooks/useMission'
@@ -26,6 +27,7 @@ export function Analytics({ userId }: { userId: string | null }) {
       <h1 className="text-xl font-semibold tracking-tight mb-5">Analytics</h1>
       <MissionPicker analytics />
       <YearReview records={m.records} />
+      <Coach view="weekly" data={m} />
 
       <div className="grid grid-cols-2 gap-3">
         <StatCard icon={<CheckCircle2 size={18} />} label={`Completed / ${m.range.total}`} value={s.completedCount} color="#3F9A6E" index={0} />

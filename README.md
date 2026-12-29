@@ -160,3 +160,11 @@ npx playwright install && npx playwright test   # e2e check-in smoke test (demo 
 AI coaching, push notifications, calorie/macro/sleep tracking, a job-application CRM, a Python
 topic taxonomy, badges/XP/leaderboards, social features, native mobile apps. See the PRD for the
 full list — these are deliberately deferred, not forgotten.
+
+## Reclaim Coach
+
+Home, current-day saves, analytics and mission recaps use local rules and a reviewed message library. Settings stores the tone or Off on this browser. Weekly comparisons use the latest seven days within the selected period and compare only full windows. Excused days preserve streaks but do not count as active progress in this reflection.
+
+### Optional free-tier Gemma refresh
+
+Use a Google AI Studio project with billing disabled. Put GEMMA_API_KEY in .env.coach.local (ignored by Git). Never prefix the key with VITE_. Run `node --env-file=.env.coach.local scripts/coach.mjs` on Node 22. The script makes one generic request with no tracking data or retries. Review coach-candidate.json before copying it to src/lib/coachMessages.json and rebuilding. The existing library remains in place if generation fails. The app never calls Google. Run `node --test scripts/check-coach.mjs` to verify this workflow with a mock.
