@@ -1,3 +1,4 @@
+import { MissionPicker } from '../components/MissionScope'
 import { useParams, Link } from 'react-router-dom'
 import { useMission } from '../hooks/useMission'
 import { GoalKey, GOAL_META, Status } from '../types'
@@ -12,6 +13,7 @@ const ICONS: Record<string, typeof Brain> = { Brain, Dumbbell, Briefcase, Code2 
 export function CalendarGoalDetail({ userId }: { userId: string | null }) {
   const { goal } = useParams<{ goal: GoalKey }>()
   const m = useMission(userId)
+  if (m.error) return <p role="alert" className="p-5">{m.error}</p>
   if (m.loading || !goal) return null
 
   const meta = GOAL_META[goal]
@@ -42,6 +44,7 @@ export function CalendarGoalDetail({ userId }: { userId: string | null }) {
           </p>
         </div>
       </div>
+      <MissionPicker />
 
       <div className="flex flex-col gap-6">
         {m.months.map(({ year, month, label }, i) => (

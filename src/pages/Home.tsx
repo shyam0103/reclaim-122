@@ -1,5 +1,7 @@
+import { Recap } from '../components/Review'
+import { MissionPicker } from '../components/MissionScope'
 import { useMission } from '../hooks/useMission'
-import { GOAL_ORDER, MISSION_TOTAL_DAYS } from '../types'
+import { GOAL_ORDER } from '../types'
 import { StatCard } from '../components/StatCard'
 import { GoalCard } from '../components/GoalCard'
 import { SwipeableMonthCalendar } from '../components/SwipeableMonthCalendar'
@@ -17,11 +19,11 @@ export function Home({ userId }: { userId: string | null }) {
   if (m.error) return <CenteredNote text={`Couldn't load data: ${m.error}`} />
 
   const today = m.today
-  const todayRecord = m.records.get(today)
+  const todayRecord = m.records.get(today > m.range.end ? m.range.end : today)
   const statusByDate = new Map(Array.from(m.records.entries()).map(([d, r]) => [d, r.overallStatus]))
   const dayNumber = m.currentDay ?? missionDayNumber(today) ?? 0
-  const elapsedPercent = Math.round((dayNumber / MISSION_TOTAL_DAYS) * 100)
-  const completedPercent = Math.round((m.overallStreak.completedCount / MISSION_TOTAL_DAYS) * 100)
+  const elapsedPercent = Math.round((dayNumber / m.range.total) * 100)
+  const completedPercent = Math.round((m.overallStreak.completedCount / m.range.total) * 100)
 
   return (
     <div className="px-5 pt-6 pb-28 max-w-md mx-auto">
@@ -31,7 +33,7 @@ export function Home({ userId }: { userId: string | null }) {
           animate={{ opacity: 1 }}
           className="mb-4 rounded-full bg-status-blue/10 text-status-blue text-xs font-medium px-3 py-1.5 text-center"
         >
-          Demo mode — showing synthetic sample data
+          Demo · Synthetic data · {today}
         </motion.div>
       )}
 
@@ -40,7 +42,7 @@ export function Home({ userId }: { userId: string | null }) {
           <h1 className="text-xl font-semibold tracking-tight">RECLAIM 122</h1>
           {dayNumber ? (
             <p className="text-sm text-muted dark:text-muted-dark mt-0.5">
-              Day {dayNumber} of {MISSION_TOTAL_DAYS}
+              Day {dayNumber} of {m.range.total}
             </p>
           ) : (
             <p className="text-sm text-muted dark:text-muted-dark mt-0.5">Sep 1 – Dec 31, 2026</p>
@@ -53,9 +55,10 @@ export function Home({ userId }: { userId: string | null }) {
         )}
       </div>
 
-      {/* Swipeable day strip */}
+      <MissionPicker />
+      <Recap userId={userId} />
       <div className="mt-5">
-        <SwipeableMonthCalendar
+        <SwipeableMonthCalendar key={m.range.name} months={m.months}
   statusByDate={statusByDate}
   today={today}
 />
@@ -89,7 +92,7 @@ export function Home({ userId }: { userId: string | null }) {
         />
         <StatCard
           icon={<CheckCircle2 size={18} />}
-          label={`Completed / ${MISSION_TOTAL_DAYS}`}
+          label={`Completed / ${m.range.total}`}
           value={m.overallStreak.completedCount}
           color="#3F9A6E"
           ringPercent={completedPercent}
@@ -104,7 +107,7 @@ export function Home({ userId }: { userId: string | null }) {
         <CalendarDays size={15} /> Open full calendar
       </Link>
 
-      <p className="text-sm font-medium mt-6 mb-3">Today's goals</p>
+      <p className="text-sm font-medium mt-6 mb-3">{m.range.end < today ? "Goals on the final day" : "Today’s goals"}</p>
       <div className="grid grid-cols-2 gap-3">
         {GOAL_ORDER.map((goal, i) => (
           <GoalCard
@@ -127,7 +130,7 @@ export function Home({ userId }: { userId: string | null }) {
            py-3.5 text-sm font-medium
            active:scale-[0.98] transition-transform"
         >
-          {todayRecord ? 'Continue today' : 'Check in'}
+          {today > m.range.end ? 'Check in for today' : todayRecord ? 'Continue today' : 'Check in'}
         </Link>
       </motion.div>
     </div>

@@ -51,6 +51,7 @@ export function MonthCalendar({
           return (
             <button
               key={date}
+              aria-label={date}
               onClick={() => handleClick(date)}
               disabled={isFuture}
               className={clsx(

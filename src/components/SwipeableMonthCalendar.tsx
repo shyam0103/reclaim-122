@@ -3,22 +3,23 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { MonthCalendar } from './MonthCalendar'
-import { MISSION_MONTHS } from '../lib/dates'
+import type { Period } from '../lib/dates'
 import type { Status } from '../types'
 
 type Props = {
+  months: Period['months']
   statusByDate: Map<string, Status>
   today: string
 }
 
-export function SwipeableMonthCalendar({ statusByDate, today }: Props) {
+export function SwipeableMonthCalendar({ statusByDate, today, months }: Props) {
   const navigate = useNavigate()
 
   const todayDate = new Date(`${today}T00:00:00`)
   
   const initialIndex = Math.max(
     0,
-    MISSION_MONTHS.findIndex(
+    months.findIndex(
       (month) =>
         month.year === todayDate.getFullYear() &&
         month.month === todayDate.getMonth() + 1
@@ -28,7 +29,7 @@ export function SwipeableMonthCalendar({ statusByDate, today }: Props) {
   const [monthIndex, setMonthIndex] = useState(initialIndex)
   const [dragStartX, setDragStartX] = useState<number | null>(null)
 
-  const currentMonth = MISSION_MONTHS[monthIndex]
+  const currentMonth = months[monthIndex]
 
   const monthDate = useMemo(
     () =>
@@ -47,7 +48,7 @@ export function SwipeableMonthCalendar({ statusByDate, today }: Props) {
   }
 
   function nextMonth() {
-    if (monthIndex < MISSION_MONTHS.length - 1) {
+    if (monthIndex < months.length - 1) {
       setMonthIndex((value) => value + 1)
     }
   }
@@ -104,7 +105,7 @@ export function SwipeableMonthCalendar({ statusByDate, today }: Props) {
         <button
           type="button"
           onClick={nextMonth}
-          disabled={monthIndex === MISSION_MONTHS.length - 1}
+          disabled={monthIndex === months.length - 1}
           className="p-2 rounded-full disabled:opacity-30"
           aria-label="Next month"
         >

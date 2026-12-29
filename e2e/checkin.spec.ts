@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 // End-to-end smoke test for the daily check-in flow, run in demo mode (no Supabase
 // needed). Run with: npx playwright install && npx playwright test
 test('home shows mission identity and today check-in saves a goal status', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-05-11T12:00:00Z'))
   await page.goto('/')
   await expect(page.getByText('RECLAIM 122')).toBeVisible()
 

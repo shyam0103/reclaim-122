@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: 'RECLAIM 122',
         short_name: 'RECLAIM 122',
-        description: '122-day personal consistency tracker',
+        description: 'Quarterly missions and yearly progress',
         theme_color: '#FAFAF8',
         background_color: '#FAFAF8',
         display: 'standalone',

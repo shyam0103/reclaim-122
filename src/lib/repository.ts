@@ -1,3 +1,4 @@
+import { missionFor, missions, Period, isWithinMission, todayIso } from './dates'
 import { supabase, DEMO_MODE } from './supabase'
 import {
   DayRecord,
@@ -5,8 +6,7 @@ import {
   GoalKey,
   GoalRecord,
   Status,
-  MISSION_START,
-  MISSION_END,
+
 } from '../types'
 import { getDemoDayRecords } from '../demo/syntheticData'
 import { computeOverallStatus } from './status'
@@ -41,115 +41,49 @@ function getDemoStore(): Map<string, DayRecord> {
   return demoStore
 }
 
-/* -------------------------------------------------------------------------- */
-/* Mission cache                                                             */
-/* -------------------------------------------------------------------------- */
-
-let missionIdCache: {
-  userId: string
-  missionId: string
-} | null = null
-
-/**
- * Get the user's RECLAIM 122 mission.
- *
- * We intentionally select one existing mission rather than using maybeSingle()
- * because an earlier development session may have created duplicate mission
- * rows before the uniqueness constraint was added.
- *
- * The earliest mission is used consistently.
- */
-async function ensureMissionId(userId: string): Promise<string> {
-  if (
-    missionIdCache &&
-    missionIdCache.userId === userId &&
-    missionIdCache.missionId
-  ) {
-    return missionIdCache.missionId
+// Keep V2's earliest-row rule for legacy accounts. Browsing never creates rows.
+async function lookup(userId: string, range: Period) {
+  const {data, error} = await supabase!.from('missions')
+    .select('id, start_date, end_date')
+    .eq('user_id', userId).eq('name', range.name)
+    .order('created_at', { ascending: true }).limit(1).maybeSingle()
+  if (error) throw error
+  if (data && (data.start_date !== range.start || data.end_date !== range.end)) {
+    throw new Error('Mission dates differ from the saved mission. No changes made.')
   }
-
-  if (!supabase) {
-    throw new Error('Supabase not configured')
-  }
-
-  const { data: existing, error: findError } = await supabase
-    .from('missions')
-    .select('id, created_at')
-    .eq('user_id', userId)
-    .eq('name', 'RECLAIM 122')
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle()
-
-  if (findError) {
-    throw findError
-  }
-
-  if (existing) {
-    missionIdCache = {
-      userId,
-      missionId: existing.id,
-    }
-
-    return existing.id
-  }
-
-  const { data: created, error: createError } = await supabase
-    .from('missions')
-    .insert({
-      user_id: userId,
-      name: 'RECLAIM 122',
-      start_date: MISSION_START,
-      end_date: MISSION_END,
-      timezone: 'UTC',
-    })
-    .select('id')
-    .single()
-
-  if (createError) {
-    throw createError
-  }
-
-  missionIdCache = {
-    userId,
-    missionId: created.id,
-  }
-
-  return created.id
+  return data?.id as string | undefined
 }
 
-/* -------------------------------------------------------------------------- */
-/* Fetch                                                                      */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Fetch all saved days for the authenticated user.
- *
- * IMPORTANT:
- * We do NOT use a deeply nested Supabase select here.
- *
- * Instead:
- *   1. Fetch day_records
- *   2. Fetch goal_records
- *   3. Fetch fitness_data
- *   4. Fetch pm_data
- *   5. Fetch python_data
- *   6. Fetch excuse_data
- *   7. Assemble the DayRecord objects locally
- *
- * This avoids relying on PostgREST's inferred relationship shape for the
- * one-to-one child tables and fixes the issue where old days appeared green
- * on the calendar but opened with missing goal details.
- */
-export async function fetchAllDayRecords(
-  userId: string | null,
-): Promise<Map<string, DayRecord>> {
-  if (DEMO_MODE || !supabase || !userId) {
-    return getDemoStore()
+async function ensureMissionId(userId: string, range: Period) {
+  const existing = await lookup(userId, range)
+  if (existing) return existing
+  const {data, error} = await supabase!.from('missions').insert({
+    user_id: userId, name: range.name, start_date: range.start, end_date: range.end,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+  }).select('id').single()
+  if (error?.code === '23505') {
+    const concurrent = await lookup(userId, range)
+    if (concurrent) return concurrent
   }
+  if (error) throw error
+  return data!.id
+}
 
-  const missionId = await ensureMissionId(userId)
+export async function fetchAllDayRecords(userId: string | null, range: Period): Promise<Map<string, DayRecord>> {
+  if (DEMO_MODE) {
+    return new Map([...getDemoStore()].filter(([d]) => d >= range.start && d <= range.end))
+  }
+  if (!userId || !supabase) throw new Error('Sign in to load records.')
+  const parts = range.quarter ? [range] : missions(range.year)
+  const results = await Promise.all(parts.filter(p => p.start <= todayIso()).map(async p => {
+    const id = await lookup(userId, p)
+    return id ? fetchQuarter(userId, id, p) : new Map<string, DayRecord>()
+  }))
+  return new Map(results.flatMap(rows => [...rows]))
+}
 
+async function fetchQuarter(userId: string, missionId: string, range: Period) {
+  if (!supabase) throw new Error('Supabase not configured')
   /* ------------------------------ Day records ----------------------------- */
 
   const {
@@ -159,6 +93,7 @@ export async function fetchAllDayRecords(
     .from('day_records')
     .select('id, date, overall_status, note, updated_at')
     .eq('mission_id', missionId)
+    .gte('date', range.start).lte('date', range.end)
     .eq('user_id', userId)
     .order('date', { ascending: true })
 
@@ -219,62 +154,25 @@ export async function fetchAllDayRecords(
 
   /* ----------------------------- Fitness data ----------------------------- */
 
-  const {
-    data: fitnessRows,
-    error: fitnessError,
-  } = await supabase
-    .from('fitness_data')
-    .select('goal_record_id, workout_done, steps, weight')
-    .in('goal_record_id', goalRecordIds)
-
-  if (fitnessError) {
-    throw fitnessError
+  // Keep PostgREST request URLs bounded even for a full four-goal mission.
+  async function childRows(table: string, fields: string, ids: string[]) {
+    const batches = []
+    for (let i = 0; i < ids.length; i += 100) {
+      batches.push(supabase!.from(table).select(fields).in('goal_record_id', ids.slice(i, i+100)))
+    }
+    const rows = await Promise.all(batches)
+    return rows.flatMap(({data, error}) => {
+      if (error) throw error
+      return data ?? []
+    }) as unknown as Record<string, any>[]
   }
-
-  /* ------------------------------- PM data -------------------------------- */
-
-  const {
-    data: pmRows,
-    error: pmError,
-  } = await supabase
-    .from('pm_data')
-    .select('goal_record_id, meaningful_progress, application_count')
-    .in('goal_record_id', goalRecordIds)
-
-  if (pmError) {
-    throw pmError
-  }
-
-  /* ----------------------------- Python data ------------------------------ */
-
-  const {
-    data: pythonRows,
-    error: pythonError,
-  } = await supabase
-    .from('python_data')
-    .select('goal_record_id, meaningful_progress, learning_minutes')
-    .in('goal_record_id', goalRecordIds)
-
-  if (pythonError) {
-    throw pythonError
-  }
-
-  /* ----------------------------- Excuse data ------------------------------ */
-
-  const {
-    data: excuseRows,
-    error: excuseError,
-  } = await supabase
-    .from('excuse_data')
-    .select('goal_record_id, reason')
-    .in('goal_record_id', goalRecordIds)
-
-  if (excuseError) {
-    throw excuseError
-  }
-
-  /* ------------------------------ Lookup maps ------------------------------ */
-
+  const idsFor = (key: GoalKey) => goals.filter(g => g.goal === key).map(g => g.id)
+  const [fitnessRows, pmRows, pythonRows, excuseRows] = await Promise.all([
+    childRows('fitness_data', 'goal_record_id, workout_done, steps, weight', idsFor('fitness')),
+    childRows('pm_data', 'goal_record_id, meaningful_progress, application_count', idsFor('pm')),
+    childRows('python_data', 'goal_record_id, meaningful_progress, learning_minutes', idsFor('python')),
+    childRows('excuse_data', 'goal_record_id, reason', goalRecordIds),
+  ])
   const fitnessByGoalId = new Map(
     (fitnessRows ?? []).map((row) => [row.goal_record_id, row]),
   )
@@ -389,6 +287,8 @@ export async function saveDayRecord(
   userId: string | null,
   day: DayRecord,
 ): Promise<DayRecord> {
+  if (!isWithinMission(day.date) || day.date > todayIso()) throw new Error('Invalid check-in date')
+  if (!DEMO_MODE && (!supabase || !userId)) throw new Error('Sign in to save.')
   const finalDay: DayRecord = {
     ...day,
     overallStatus: computeOverallStatus(day.goals),
@@ -401,7 +301,7 @@ export async function saveDayRecord(
     return finalDay
   }
 
-  const missionId = await ensureMissionId(userId)
+  const missionId = await ensureMissionId(userId, missionFor(day.date))
 
   /* ------------------------------ Day record ------------------------------ */
 

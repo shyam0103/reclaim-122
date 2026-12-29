@@ -1,29 +1,38 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DayRecord, GOAL_ORDER, GoalKey, Status, StreakInfo } from '../types'
-import { allMissionDates, todayIso, missionDayNumber, daysRemaining, MISSION_MONTHS } from '../lib/dates'
+import { allMissionDates, missionFor, missionDayNumber, daysRemaining } from '../lib/dates'
 import { computeStreaks } from '../lib/streaks'
 import { fetchAllDayRecords, saveDayRecord } from '../lib/repository'
 
-export function useMission(userId: string | null) {
+import { useScope } from '../components/MissionScope'
+
+export function useMission(userId: string | null, date?: string) {
+  const scope = useScope()
+  const {today} = scope
+  const range = useMemo(() => date ? missionFor(date) : scope.range, [date, scope.range])
+  const [loaded, setLoaded] = useState('')
   const [records, setRecords] = useState<Map<string, DayRecord>>(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (signal?: AbortSignal) => {
     setLoading(true)
     setError(null)
     try {
-      const data = await fetchAllDayRecords(userId)
+      const data = await fetchAllDayRecords(userId, range)
+      if (signal?.aborted) return
       setRecords(new Map(data))
     } catch (e: any) {
-      setError(e?.message ?? 'Failed to load data')
+      if (!signal?.aborted) setError(e?.message ?? 'Failed to load data')
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) { setLoaded(range.name); setLoading(false) }
     }
-  }, [userId])
+  }, [userId, range])
 
   useEffect(() => {
-    reload()
+    const controller = new AbortController()
+    reload(controller.signal)
+    return () => controller.abort()
   }, [reload])
 
   const save = useCallback(
@@ -39,8 +48,7 @@ export function useMission(userId: string | null) {
     [userId]
   )
 
-  const allDates = useMemo(() => allMissionDates(), [])
-  const today = todayIso()
+  const allDates = useMemo(() => allMissionDates(range), [range])
 
   const overallStreak: StreakInfo = useMemo(() => {
     const statusByDate = new Map<string, Status>()
@@ -61,12 +69,13 @@ export function useMission(userId: string | null) {
     return result
   }, [records, allDates, today])
 
-  const currentDay = missionDayNumber(today)
-  const remaining = daysRemaining(today)
+  const currentDay = today > range.end ? range.total : missionDayNumber(today)
+  const remaining = today > range.end ? 0 : daysRemaining(today)
 
   return {
     records,
-    loading,
+    loading: loading || loaded !== range.name,
+    range,
     error,
     reload,
     save,
@@ -76,6 +85,6 @@ export function useMission(userId: string | null) {
     remaining,
     overallStreak,
     goalStreaks,
-    months: MISSION_MONTHS
+    months: range.months
   }
 }

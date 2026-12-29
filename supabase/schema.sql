@@ -4,7 +4,7 @@
 -- Run this once in the Supabase SQL editor.
 --
 -- IMPORTANT:
--- This schema ensures one user can have only one RECLAIM 122 mission.
+-- Mission names are unique per user. V3 keeps the original name and adds a year and quarter for new missions.
 
 -- ============================================================
 -- 1. MISSIONS

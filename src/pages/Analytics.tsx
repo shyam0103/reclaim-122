@@ -1,5 +1,7 @@
+import { YearReview } from '../components/Review'
+import { MissionPicker } from '../components/MissionScope'
 import { useMission } from '../hooks/useMission'
-import { GOAL_ORDER, GOAL_META, MISSION_TOTAL_DAYS } from '../types'
+import { GOAL_ORDER, GOAL_META } from '../types'
 import { StatCard } from '../components/StatCard'
 import { StatusPie } from '../components/StatusPie'
 import { WeeklyBarChart } from '../components/WeeklyBarChart'
@@ -13,17 +15,20 @@ const ICONS: Record<string, typeof Brain> = { Brain, Dumbbell, Briefcase, Code2 
 
 export function Analytics({ userId }: { userId: string | null }) {
   const m = useMission(userId)
+  if (m.error) return <p role="alert" className="p-5">{m.error}</p>
   if (m.loading) return null
 
   const s = m.overallStreak
-  const weekly = buildWeeklyBuckets(m.records, m.today)
+  const weekly = buildWeeklyBuckets(m.records, m.today, m.range)
 
   return (
     <div className="px-5 pt-6 pb-28 max-w-md mx-auto">
       <h1 className="text-xl font-semibold tracking-tight mb-5">Analytics</h1>
+      <MissionPicker analytics />
+      <YearReview records={m.records} />
 
       <div className="grid grid-cols-2 gap-3">
-        <StatCard icon={<CheckCircle2 size={18} />} label={`Completed / ${MISSION_TOTAL_DAYS}`} value={s.completedCount} color="#3F9A6E" index={0} />
+        <StatCard icon={<CheckCircle2 size={18} />} label={`Completed / ${m.range.total}`} value={s.completedCount} color="#3F9A6E" index={0} />
         <StatCard icon={<Flame size={18} />} label="Current streak" value={s.current} suffix="days" color="#F2994A" pulse={s.current > 0} index={1} />
         <StatCard icon={<Trophy size={18} />} label="Longest streak" value={s.longest} suffix="days" color="#E0B24A" index={2} />
         <StatCard icon={<TrendingUp size={18} />} label="Green days" value={s.greenCount} color="#4A7FE0" index={3} />
@@ -47,7 +52,7 @@ export function Analytics({ userId }: { userId: string | null }) {
         className="mt-4 rounded-card bg-surface dark:bg-surface-dark shadow-soft dark:shadow-soft-dark p-4"
       >
         <p className="text-sm font-medium mb-1">Weekly consistency</p>
-        <p className="text-xs text-muted dark:text-muted-dark mb-2">On-track days per week, mission-wide</p>
+        <p className="text-xs text-muted dark:text-muted-dark mb-2">On-track days per week</p>
         <WeeklyBarChart buckets={weekly} color="#4A7FE0" />
       </motion.div>
 

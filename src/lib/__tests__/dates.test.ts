@@ -13,8 +13,8 @@ describe('mission date boundaries (Sep 1 - Dec 31, 2026)', () => {
     expect(isWithinMission('2026-08-31')).toBe(false)
     expect(missionDayNumber('2026-08-31')).toBeNull()
   })
-  it('Jan 1 2027 is outside the mission', () => {
-    expect(isWithinMission('2027-01-01')).toBe(false)
+  it('Jan 1 2027 starts Q1', () => {
+    expect(isWithinMission('2027-01-01')).toBe(true)
   })
   it('allMissionDates has exactly 122 entries', () => {
     expect(allMissionDates()).toHaveLength(MISSION_TOTAL_DAYS)

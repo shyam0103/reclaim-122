@@ -1,3 +1,4 @@
+import { MissionPicker } from '../components/MissionScope'
 import { useMission } from '../hooks/useMission'
 import { GOAL_ORDER, GOAL_META, Status } from '../types'
 import { MonthCalendar } from '../components/MonthCalendar'
@@ -11,6 +12,7 @@ const ICONS: Record<string, typeof Brain> = { Brain, Dumbbell, Briefcase, Code2 
 
 export function CalendarPage({ userId }: { userId: string | null }) {
   const m = useMission(userId)
+  if (m.error) return <p role="alert" className="p-5">{m.error}</p>
   if (m.loading) return null
 
   const statusByDate = new Map<string, Status>()
@@ -19,6 +21,7 @@ export function CalendarPage({ userId }: { userId: string | null }) {
   return (
     <div className="px-5 pt-6 pb-28 max-w-md mx-auto">
       <h1 className="text-xl font-semibold tracking-tight mb-1">Calendar</h1>
+      <MissionPicker />
       <p className="text-sm text-muted dark:text-muted-dark mb-5">Overall mission history</p>
 
       <Legend />

@@ -1,3 +1,4 @@
+import { MissionPicker } from '../components/MissionScope'
 import { useParams, Link } from 'react-router-dom'
 import { useMission } from '../hooks/useMission'
 import { GoalKey, GOAL_META, Status } from '../types'
@@ -9,7 +10,7 @@ import { buildWeeklyBuckets } from '../lib/weekly'
 import { GOAL_ACCENT } from '../lib/statusUi'
 import { ChevronLeft, Flame, Trophy, CheckCircle2, XCircle, Brain, Dumbbell, Briefcase, Code2 } from 'lucide-react'
 import { motion } from 'framer-motion'
-import { allMissionDates } from '../lib/dates'
+
 import type { ReactNode } from 'react'
 
 const ICONS: Record<string, typeof Brain> = { Brain, Dumbbell, Briefcase, Code2 }
@@ -24,14 +25,15 @@ export function AnalyticsGoalDetail({ userId }: { userId: string | null }) {
   const { goal } = useParams<{ goal: GoalKey }>()
   const m = useMission(userId)
 
+  if (m.error) return <p role="alert" className="p-5">{m.error}</p>
   if (m.loading || !goal) return null
 
   const meta = GOAL_META[goal]
   const Icon = ICONS[meta.icon]
   const accent = GOAL_ACCENT[goal]
   const streak = m.goalStreaks[goal]
-  const weekly = buildWeeklyBuckets(m.records, m.today, goal)
-  const dates = allMissionDates().filter((d) => d <= m.today)
+  const weekly = buildWeeklyBuckets(m.records, m.today, m.range, goal)
+  const dates = m.allDates.filter((d) => d <= m.today)
 
   // Build status data for this specific goal only.
   const goalStatusByDate = new Map<string, Status>()
@@ -159,6 +161,7 @@ export function AnalyticsGoalDetail({ userId }: { userId: string | null }) {
           {meta.label}
         </h1>
       </div>
+      <MissionPicker analytics />
 
       <div className="grid grid-cols-2 gap-3">
         <StatCard
@@ -243,7 +246,7 @@ export function AnalyticsGoalDetail({ userId }: { userId: string | null }) {
         transition={{ delay: 0.45 }}
         className="mt-5"
       >
-        <SwipeableMonthCalendar
+        <SwipeableMonthCalendar key={m.range.name} months={m.months}
           statusByDate={goalStatusByDate}
           today={m.today}
         />

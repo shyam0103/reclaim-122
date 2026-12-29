@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Suspense, lazy } from 'react'
 import { useAuth } from './hooks/useAuth'
 import { useTheme } from './hooks/useTheme'
+import { MissionScope } from './components/MissionScope'
 import { BottomNav } from './components/BottomNav'
 import { Home } from './pages/Home'
 import { Today } from './pages/Today'
@@ -78,7 +79,7 @@ export default function App() {
 
   return (
     <HashRouter>
-      <AnimatedRoutes userId={userId} />
+      <MissionScope key={userId}><AnimatedRoutes userId={userId} /></MissionScope>
       <BottomNav />
     </HashRouter>
   )

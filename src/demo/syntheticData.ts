@@ -1,5 +1,5 @@
 import { DayRecord, GoalKey, GoalRecord, Status } from '../types'
-import { allMissionDates, todayIso } from '../lib/dates'
+import { allMissionDates, todayIso, period, missionFor } from '../lib/dates'
 import { computeOverallStatus } from '../lib/status'
 
 /** Deterministic, seeded synthetic dataset — same output every run — used only by the
@@ -29,7 +29,8 @@ export function getDemoDayRecords(): DayRecord[] {
   const today = todayIso()
   const goals: GoalKey[] = ['discipline', 'fitness', 'pm', 'python']
 
-  cached = allMissionDates()
+  cached = Array.from({ length: missionFor(today).year - 2025 }, (_, i) => period(2026+i))
+    .flatMap(range => allMissionDates(range))
     .filter((d) => d <= today)
     .map((date) => {
       const dayGoals: DayRecord['goals'] = {}

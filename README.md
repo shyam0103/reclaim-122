@@ -1,6 +1,20 @@
 # RECLAIM 122
 
-A 122-day personal consistency tracker (Sep 1 – Dec 31, 2026) for four goals: **Discipline**, **Fitness**,
+V3 keeps the September–December 2026 mission and starts automatic calendar quarters on January 1, 2027. Each quarter has its own streak. Yearly analytics combine the four quarters and reset on January 1. Check-ins follow the device's local date.
+
+## Local review
+
+Run `npm run build` then `node scripts/preview.mjs` to generate `Reclaim-V3.html`. Open it directly in a browser. It always uses synthetic data, starts on August 14, 2027 and has a date picker. Changing the date reloads the demo and clears temporary edits.
+
+## Storage compatibility
+
+The original mission keeps the exact name `RECLAIM 122`. Later missions use names such as `RECLAIM 122 2027 Q1`. The existing unique index on user and name supports this without a migration. Opening a quarter is read-only. Its first check-in creates the mission if needed. Recap dismissal is local to each browser and account.
+
+Before any production rollout, back up the private database and verify the deployed schema and legacy date range against a staging copy. Do not rerun schema.sql on an existing database for this update.
+
+## Goals
+
+Four goals include **Discipline**, **Fitness**,
 **Product Management**, and **Python**. Calm, calendar-first, mobile PWA. No scores, no shame.
 
 > **This repository ships with synthetic demo data by default.** It never contains real personal
@@ -14,7 +28,7 @@ A 122-day personal consistency tracker (Sep 1 – Dec 31, 2026) for four goals: 
 | UI | Tailwind CSS, Lucide icons | Small, no design-system lock-in |
 | Data | Supabase (Postgres + Auth + RLS) | Free tier: 500MB DB, unlimited API requests, is enough for one user |
 | Hosting | GitHub Pages + GitHub Actions | Free static hosting + free CI minutes on a public repo |
-| Auth | Supabase magic-link (passwordless) | No password UX to build or maintain |
+| Auth | Supabase email code (passwordless) | No password UX to build or maintain |
 | Tests | Vitest, React Testing Library, Playwright | Core logic is unit-tested; check-in flow has an e2e smoke test |
 | Charts | Recharts | Weekly consistency bars, status breakdown pie, per-goal metric trends |
 | Motion | Framer Motion | Card entrance animations, count-up numbers, page transitions |
@@ -40,7 +54,7 @@ nothing to configure. Good for just looking at the UI.
 3. In Project Settings → API, copy the **Project URL** and **anon/public key** into `.env.local`.
 4. In Authentication → URL Configuration, add your local (`http://localhost:5173`) and deployed
    GitHub Pages URL as allowed redirect URLs.
-5. `npm run dev`, sign in with your email via the magic link. A `RECLAIM 122` mission row is
+5. `npm run dev`, sign in using the email code. A `RECLAIM 122` mission row is
    created automatically on first save.
 
 **Never** put your Supabase `service_role` key anywhere in this codebase — only the `anon` key,

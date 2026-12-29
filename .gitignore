@@ -6,3 +6,6 @@ dist-ssr
 .env.local
 .DS_Store
 .env.*.local
+/Reclaim-V3.html
+/debug.log
+/dist-test/

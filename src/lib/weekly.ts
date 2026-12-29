@@ -1,6 +1,6 @@
 import { DayRecord, GoalKey, Status } from '../types'
 import { addDays } from './dates'
-import { MISSION_START, MISSION_END } from '../types'
+import { Period } from './dates'
 
 export interface WeekBucket {
   label: string // e.g. "Sep 1"
@@ -27,13 +27,14 @@ const formatShort = (iso: string): string => {
 export function buildWeeklyBuckets(
   records: Map<string, DayRecord>,
   todayIso: string,
+  range: Period,
   goal?: GoalKey
 ): WeekBucket[] {
   const buckets: WeekBucket[] = []
-  let cursor = MISSION_START
+  let cursor = range.start
 
-  while (cursor <= MISSION_END) {
-    const weekEnd = addDays(cursor, 6) > MISSION_END ? MISSION_END : addDays(cursor, 6)
+  while (cursor <= range.end) {
+    const weekEnd = addDays(cursor, 6) > range.end ? range.end : addDays(cursor, 6)
     const bucket: WeekBucket = {
       label: formatShort(cursor),
       startDate: cursor,

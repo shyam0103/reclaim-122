@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useScope } from '../components/MissionScope'
 import { useMission } from '../hooks/useMission'
 import { DayRecord, ExcuseReason, GoalRecord, Status } from '../types'
 import { Segmented } from '../components/Segmented'
@@ -21,6 +22,7 @@ const EXCUSE_OPTIONS: Array<{ value: ExcuseReason; label: string }> = [
 type Override = 'auto' | 'blue' | 'yellow'
 
 interface GoalDraft {
+  answered: boolean
   override: Override
   excuseReason: ExcuseReason
   // discipline
@@ -37,6 +39,7 @@ interface GoalDraft {
 
 function emptyDraft(): GoalDraft {
   return {
+    answered: false,
     override: 'auto',
     excuseReason: 'other',
     pornFree: null,
@@ -52,6 +55,7 @@ function emptyDraft(): GoalDraft {
 function draftFromRecord(g: GoalRecord | undefined): GoalDraft {
   const d = emptyDraft()
   if (!g) return d
+  d.answered = true
   d.override = g.status === 'yellow' ? 'yellow' : g.status === 'blue' ? 'blue' : 'auto'
   d.excuseReason = g.excuseReason ?? 'other'
   d.pornFree = g.disciplinePornFree ?? null
@@ -74,8 +78,12 @@ function draftFromRecord(g: GoalRecord | undefined): GoalDraft {
 export function Today({ userId }: { userId: string | null }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const date = params.get('date') ?? todayIso()
-  const m = useMission(userId)
+  const { today } = useScope()
+  // Keep an in-progress check-in tied to its original date across midnight.
+  const [draftDate, setDraftDate] = useState<string>()
+  const date = params.get('date') ?? draftDate ?? today
+  const m = useMission(userId, date)
+  const [saveError, setSaveError] = useState(false)
   const dayNumber = missionDayNumber(date)
 
   const [discipline, setDiscipline] = useState<GoalDraft>(emptyDraft())
@@ -94,6 +102,8 @@ export function Today({ userId }: { userId: string | null }) {
     setPython(draftFromRecord(rec?.goals.python))
     setNote(rec?.note ?? '')
     setSaved(false)
+    setSaveError(false)
+    setDraftDate(undefined)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, m.loading])
 
@@ -117,6 +127,8 @@ export function Today({ userId }: { userId: string | null }) {
   const isFuture = date > todayIso()
 
   async function handleSave() {
+    setSaveError(false)
+    setSaved(false)
     setSaving(true)
     const goals: DayRecord['goals'] = {}
 
@@ -128,7 +140,7 @@ export function Today({ userId }: { userId: string | null }) {
         disciplinePornFree: discipline.pornFree
       }
     }
-    if (fitness.workoutDone || fitness.steps || fitness.weight || fitness.override !== 'auto') {
+    if (fitness.answered || fitness.steps || fitness.weight || fitness.override !== 'auto') {
       goals.fitness = {
         goal: 'fitness',
         status: fitnessStatus,
@@ -140,7 +152,7 @@ export function Today({ userId }: { userId: string | null }) {
         }
       }
     }
-    if (pm.progress !== 'not_done' || pm.applicationCount || pm.override !== 'auto') {
+    if (pm.answered || pm.applicationCount || pm.override !== 'auto') {
       goals.pm = {
         goal: 'pm',
         status: pmStatus,
@@ -148,7 +160,7 @@ export function Today({ userId }: { userId: string | null }) {
         pm: { meaningfulProgress: pm.progress, applicationCount: pm.applicationCount ? Number(pm.applicationCount) : 0 }
       }
     }
-    if (python.progress !== 'not_done' || python.learningMinutes || python.override !== 'auto') {
+    if (python.answered || python.learningMinutes || python.override !== 'auto') {
       goals.python = {
         goal: 'python',
         status: pythonStatus,
@@ -160,28 +172,39 @@ export function Today({ userId }: { userId: string | null }) {
       }
     }
 
-    await m.save({ date, overallStatus: 'not_recorded', note: note || null, goals })
-    setSaving(false)
-    setSaved(true)
+    try {
+      await m.save({ date, overallStatus: 'not_recorded', note: note || null, goals })
+      setDraftDate(undefined)
+      setSaved(true)
+    } catch {
+      setSaveError(true)
+    } finally {
+      setSaving(false)
+    }
   }
 
   if (!withinMission) {
-    return <CenteredNote text="This date is outside the RECLAIM 122 mission window (Sep 1 – Dec 31, 2026)." />
+    return <CenteredNote text="Choose a valid date from September 1, 2026 onward." />
   }
   if (isFuture) {
     return <CenteredNote text="You can't check in for a future day yet." />
   }
+  if (m.error) return <CenteredNote text={m.error} />
   if (m.loading) return <CenteredNote text="Loading…" />
 
   return (
     <div className="px-5 pt-6 pb-32 max-w-md mx-auto">
       <h1 className="text-xl font-semibold tracking-tight">{date === todayIso() ? 'Today' : date}</h1>
-      {dayNumber && <p className="text-sm text-muted dark:text-muted-dark mt-0.5">Mission day {dayNumber}</p>}
+      {dayNumber && <p className="text-sm text-muted dark:text-muted-dark mt-0.5">{m.range.label} · {m.range.year} · Day {dayNumber} of {m.range.total}</p>}
 
-      <div className="flex flex-col gap-4 mt-6">
+      <div className="flex flex-col gap-4 mt-6"
+        onChange={() => {setDraftDate(date); setSaved(false)}}
+        onClick={e => {
+          if ((e.target as HTMLElement).closest('button')) {setDraftDate(date); setSaved(false)}
+        }}>
         {/* Discipline */}
         <Card>
-          <SectionHeader title="Discipline" status={disciplineStatus} />
+          <SectionHeader title="Discipline" status={disciplineAuto || discipline.override !== 'auto' ? disciplineStatus : 'not_recorded'} />
           <Segmented
             options={[
               { value: 'yes', label: 'Porn-free' },
@@ -198,14 +221,14 @@ export function Today({ userId }: { userId: string | null }) {
 
         {/* Fitness */}
         <Card>
-          <SectionHeader title="Fitness" status={fitnessStatus} />
+          <SectionHeader title="Fitness" status={fitness.answered || fitness.steps || fitness.weight || fitness.override !== 'auto' ? fitnessStatus : 'not_recorded'} />
           <Segmented
             options={[
               { value: 'done', label: 'Workout done' },
               { value: 'not', label: 'Not done' }
             ]}
-            value={fitness.workoutDone ? 'done' : 'not'}
-            onChange={(v) => setFitness((d) => ({ ...d, workoutDone: v === 'done' }))}
+            value={!fitness.answered ? '' : fitness.workoutDone ? 'done' : 'not'}
+            onChange={(v) => setFitness((d) => ({ ...d, answered: true, workoutDone: v === 'done' }))}
           />
           <div className="grid grid-cols-2 gap-2 mt-3">
             <NumberField label="Steps (optional)" value={fitness.steps} onChange={(v) => setFitness((d) => ({ ...d, steps: v }))} />
@@ -216,15 +239,15 @@ export function Today({ userId }: { userId: string | null }) {
 
         {/* PM */}
         <Card>
-          <SectionHeader title="Product Management" status={pmStatus} />
+          <SectionHeader title="Product Management" status={pm.answered || pm.applicationCount || pm.override !== 'auto' ? pmStatus : 'not_recorded'} />
           <Segmented
             options={[
               { value: 'done', label: 'Done' },
               { value: 'partial', label: 'Partial' },
               { value: 'not_done', label: 'Not done' }
             ]}
-            value={pm.progress}
-            onChange={(v) => setPm((d) => ({ ...d, progress: v as GoalDraft['progress'] }))}
+            value={pm.answered ? pm.progress : ''}
+            onChange={(v) => setPm((d) => ({ ...d, answered: true, progress: v as GoalDraft['progress'] }))}
           />
           <div className="mt-3">
             <NumberField label="Applications submitted" value={pm.applicationCount} onChange={(v) => setPm((d) => ({ ...d, applicationCount: v }))} />
@@ -234,15 +257,15 @@ export function Today({ userId }: { userId: string | null }) {
 
         {/* Python */}
         <Card>
-          <SectionHeader title="Python" status={pythonStatus} />
+          <SectionHeader title="Python" status={python.answered || python.learningMinutes || python.override !== 'auto' ? pythonStatus : 'not_recorded'} />
           <Segmented
             options={[
               { value: 'done', label: 'Done' },
               { value: 'partial', label: 'Partial' },
               { value: 'not_done', label: 'Not done' }
             ]}
-            value={python.progress}
-            onChange={(v) => setPython((d) => ({ ...d, progress: v as GoalDraft['progress'] }))}
+            value={python.answered ? python.progress : ''}
+            onChange={(v) => setPython((d) => ({ ...d, answered: true, progress: v as GoalDraft['progress'] }))}
           />
           <div className="mt-3">
             <NumberField label="Learning minutes" value={python.learningMinutes} onChange={(v) => setPython((d) => ({ ...d, learningMinutes: v }))} />
@@ -275,6 +298,7 @@ export function Today({ userId }: { userId: string | null }) {
       >
         {saving ? 'Saving…' : saved ? 'Saved ✓  Save again' : 'Save day'}
       </button>
+      {saveError && <p role="alert" className="mt-3 text-sm">Save incomplete. Your entries are still here. Please retry.</p>}
       {saved && (
         <button onClick={() => navigate('/')} className="mt-3 w-full text-center text-sm text-status-blue font-medium">
           Back to home

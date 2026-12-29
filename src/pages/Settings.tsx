@@ -3,9 +3,10 @@ import { useAuth } from '../hooks/useAuth'
 import { Segmented } from '../components/Segmented'
 import { Card } from '../components/Card'
 import { DEMO_MODE } from '../lib/supabase'
-import { MISSION_START, MISSION_END } from '../types'
+import { useScope } from '../components/MissionScope'
 
 export function Settings() {
+  const { active } = useScope()
   const { theme, setTheme } = useTheme()
   const { signOut, session } = useAuth()
 
@@ -29,10 +30,10 @@ export function Settings() {
       <Card>
         <p className="text-sm font-medium mb-1">Mission</p>
         <p className="text-xs text-muted dark:text-muted-dark">
-          RECLAIM 122 · {MISSION_START} to {MISSION_END}
+          RECLAIM 122 · {active.start} to {active.end}
         </p>
         <p className="text-xs text-muted dark:text-muted-dark mt-1">
-          Future RECLAIM missions (30/60/90/180-day) can reuse this same architecture.
+          Quarterly missions begin in January 2027 and switch automatically at local midnight.
         </p>
       </Card>
 
